@@ -3,18 +3,16 @@ package org.alejandroct;
 import java.io.*;
 import java.nio.file.Files;
 
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public class Main {
-
-    static Logger log = Logger.getLogger(Main.class.getSimpleName());
     public static void main(String[] args) throws IOException {
         File file = new File("/home/alejandro/Desktop");
 
-//        Map<String, List<String>> categories = loadProperties("config.properties");
         Map<String, List<String>> categories = new HashMap<>();
 
         List<String> images = List.of("png", "img", "jpeg","gif");
@@ -26,36 +24,21 @@ public class Main {
         organize(file, categories);
     }
 
-    static Map<String, List<String>> loadProperties(String path) throws IOException {
-        Properties properties = new Properties();
-
-        try(InputStream inputStream = Main.class.getResourceAsStream("/"+path)){
-            properties.load(inputStream);
-        }
-
-        Map<String, List<String>> categories = new HashMap<>();
-        for( String key : properties.stringPropertyNames()){
-            String[] values = properties.getProperty(key).split(",");
-            categories.put(key, List.of(values));
-        }
-
-        return categories;
-    }
 
     static void organize(File file, Map<String, List<String>> categories){
-        Map<String, List<File>> elements = filterElements(file, categories);
+        Map<String, List<String>> elements = filterElements(file, categories);
         elements.forEach((k, v)->{
             File dirName = new File(file, k);
             if(!dirName.exists()){
-                dirName.mkdir();
+                createDirectory(dirName);
             }
             moveFiles(dirName, v);
 
         });
     }
 
-    static Map<String, List<File>> filterElements(File file, Map<String, List<String>> categories){
-        Map<String, List<File>> map = new HashMap<>();
+    static Map<String, List<String>> filterElements(File file, Map<String, List<String>> categories){
+        Map<String, List<String>> map = new HashMap<>();
 
         List<File> files = selectFiles(file);
 
@@ -69,7 +52,7 @@ public class Main {
                         return extensions.contains(ext);
                     }).toList();
 
-            map.put(category, filtered.stream().toList());
+            map.put(category, filtered.stream().map(File::toString).toList());
         }
         return map;
     }
@@ -79,24 +62,30 @@ public class Main {
                 .filter(File::isFile).collect(Collectors.toList());
     }
 
+    static void createDirectory(File dirName){
+        dirName.mkdir();
+    }
 
-    static void moveFiles(File dirName, List<File> files){
+    static void moveFiles(File dirName, List<String> files){
         try{
-            for(File file : files){
-                Files.move(
-                        file.toPath(),
-                        dirName.toPath().resolve(file.getName()),
-                        StandardCopyOption.ATOMIC_MOVE
-                );
-                log.info("saved: "+ file);
+            for(String file : files){
+                Files.move(Paths.get(file), Paths.get(String.valueOf(dirName), getFilename(file)));
             }
         }catch (IOException ex){
-            log.warning(Arrays.toString(ex.getStackTrace()));
+            System.out.println(ex);
+
         }
+    }
+
+    static String getFilename(String file){
+        int separator = file.lastIndexOf("/");
+        return file.substring(separator+1);
     }
 
     static String getExtension(String filename){
         int dot = filename.lastIndexOf(".");
         return filename.substring(dot+1);
     }
+
+
 }
