@@ -25,6 +25,11 @@ public class Main {
         organize(file, categories);
     }
 
+    static void loadProperties(){
+        Properties properties = new Properties();
+
+    }
+
 
     static void organize(File file, Map<String, List<String>> categories){
         Map<String, List<File>> elements = filterElements(file, categories);
